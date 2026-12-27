@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode startup splash background (deep navy matching the Sutra Agent robot logo) -->
+    <color name="splash_bg">#FF0F172A</color>
+    <bool name="splash_light_bars">false</bool>
+</resources>

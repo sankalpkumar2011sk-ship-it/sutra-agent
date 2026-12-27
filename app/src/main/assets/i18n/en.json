@@ -10658,7 +10658,7 @@
     "privateSpace.recovery.intro": "If you forget your master password, this key opens your Private Space and its backups. Write it on paper or keep it somewhere safe off this phone (AI agents in the terminal can read the phone's files). It is shown only now.",
     "privateSpace.recovery.saveFile": "Save as file",
     "privateSpace.recovery.fileSaved": "Saved",
-    "privateSpace.recovery.fileName": "AntiGem-Private-Space-Recovery-Key",
+    "privateSpace.recovery.fileName": "SutraAgent-Private-Space-Recovery-Key",
     "privateSpace.recovery.fileText": "Sutra Agent Private Space recovery key\n\n{key}\n\nMade: {date}\n\nThis key opens your Private Space and its backups if you forget the master password.\nKeep it somewhere safe. Anyone with this key and a backup can open it.\n",
     "privateSpace.recovery.warning": "Anyone with this key can open your Private Space. Keep it off this phone: AI agents in the terminal can read every file on the phone's storage, and with this key they could open the space. Don't paste it into a chat or a note. \"Save as file\" only accepts places off the phone, like Google Drive. Copying puts it on the clipboard for a short time.",
     "privateSpace.recovery.fileOnPhone": "That place is on this phone, where AI agents in the terminal can read files, so the key was not saved there. Pick Google Drive or another place off the phone, or write the key on paper.",

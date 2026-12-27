@@ -54,7 +54,7 @@ class HomeLaunchActivity : SafeActivity() {
             HomeLinks.Target.TerminalWindow ->
                 startActivity(Intent(this, TerminalActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             HomeLinks.Target.MiniApps ->
-                startActivity(Intent(this, MiniAppsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                openApp(intent)
             HomeLinks.Target.FloatingChat -> if (trusted && appRunning()) openFloating() else openApp(intent)
             is HomeLinks.Target.Reply -> {
                 // the floating window shows the chat on screen: open this one first (the app opens it instead when it

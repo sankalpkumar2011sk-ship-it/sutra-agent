@@ -117,17 +117,15 @@ internal fun HistoryHeader(state: LazyListState, onNewChat: () -> Unit) {
 
 @Composable
 internal fun HistoryShortcuts(onAccounts: (() -> Unit)?, pcButton: (@Composable () -> Unit)?) {
-    val context = LocalContext.current
+    if (onAccounts == null && pcButton == null) return
     Column(Modifier.fillMaxWidth().squircleSurface(color = historyCardColor(), cornerRadius = 16.dp)) {
-        HistoryShortcut(MiuixIcons.Symbol.GridView, L.drawer.chatHistoryDrawer.miniApps) {
-            context.startActivity(Intent(context, ai.antigem.ui.miniapps.MiniAppsActivity::class.java))
-        }
         if (onAccounts != null) {
-            ShortcutDivider()
             HistoryShortcut(MiuixIcons.Symbol.Contacts, L.agents.accountsUi.accounts, onClick = onAccounts)
         }
-        if (pcButton != null) {
+        if (onAccounts != null && pcButton != null) {
             ShortcutDivider()
+        }
+        if (pcButton != null) {
             pcButton()
         }
     }

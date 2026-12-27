@@ -30,7 +30,7 @@ plugins {
     id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
-rootProject.name = "Gemini"
+rootProject.name = "SutraAgent"
 include(":app")
 include(":wire-proto")
 include(":i18n-core", ":chat-models", ":chat-engine", ":pet-engine")

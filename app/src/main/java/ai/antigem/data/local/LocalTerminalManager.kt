@@ -118,7 +118,7 @@ class LocalPtySession(
     var assignedPaneId: String? = initialPaneId
     var assignedWindowId: String? = initialWindowId
 
-    var workingDirectory: String = initialWorkingDir ?: LocalEnvironmentManager.getHomeDir(context).absolutePath
+    var workingDirectory: String = initialWorkingDir ?: ai.antigem.data.files.AppDataFolder.terminalStartDir(context, LocalEnvironmentManager.getHomeDir(context)).absolutePath
         private set
 
     val terminalSession: TerminalSession

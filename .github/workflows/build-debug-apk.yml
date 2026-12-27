@@ -40,7 +40,7 @@ jobs:
         run: |
           chmod +x gradlew scripts/build_all_apks.sh
           ./scripts/build_all_apks.sh --app-name "Sutra Agent"
-          cp output/AntiGem-*-debug.apk output/Sutra-Agent-debug.apk
+          cp output/Sutra-Agent-*-debug.apk output/Sutra-Agent-debug.apk
           ls -lh output/Sutra-Agent-debug.apk
 
       - name: Upload Sutra Agent APK

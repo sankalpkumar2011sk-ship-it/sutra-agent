@@ -7,7 +7,7 @@ import java.io.File
 /** The app and its bundled am.apk must agree on the package that owns the Android UID. */
 class ReleaseConfig(project: Project) {
     companion object {
-        const val STABLE_APP_ID = "ai.antigem"
+        const val STABLE_APP_ID = "ai.sutraai"
     }
 
     val versionFile = project.rootProject.file("version.json")
@@ -31,8 +31,8 @@ class ReleaseConfig(project: Project) {
     fun appId(buildType: String): String {
         val id = idOverride ?: when {
             // The x86_64 debug rootfs is still prepared with stable package paths.
-            buildType == "debug" -> if (isX86) STABLE_APP_ID else "ai.antidev"
-            isAlpha -> "ai.antialp"
+            buildType == "debug" -> if (isX86) STABLE_APP_ID else "ai.sutradv"
+            isAlpha -> "ai.sutraal"
             else -> STABLE_APP_ID
         }
         require(id.length == "com.termux".length && id.matches(Regex("""[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"""))) {

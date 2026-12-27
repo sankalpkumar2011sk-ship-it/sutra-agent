@@ -54,9 +54,9 @@ import kotlinx.coroutines.launch
  * The setup's pages in order. [number]: its place in "Step x of 5" (0: not counted). The server / PC page is part of
  * the Linux step (it is the other answer to "where do the agents run").
  */
-enum class SetupStep(val number: Int) { WELCOME(0), PERMISSIONS(1), LINUX(2), SERVER(2), AGENTS(3), LOOK(4), SAFETY(5), DONE(0) }
+enum class SetupStep(val number: Int) { WELCOME(0), PERMISSIONS(1), FOLDER(2), LINUX(3), SERVER(3), AGENTS(4), LOOK(5), SAFETY(6), DONE(0) }
 
-private const val TOTAL_STEPS = 4
+private const val TOTAL_STEPS = 5
 
 /**
  * The first-launch setup, one full screen with one page at a time (never dialogs on top of each other):
@@ -113,7 +113,8 @@ fun OnboardingHost(
     val previous: SetupStep? = when (step) {
         SetupStep.WELCOME -> null
         SetupStep.PERMISSIONS -> SetupStep.WELCOME
-        SetupStep.LINUX -> SetupStep.PERMISSIONS
+        SetupStep.FOLDER -> SetupStep.PERMISSIONS
+        SetupStep.LINUX -> SetupStep.FOLDER
         SetupStep.SERVER -> SetupStep.LINUX
         SetupStep.AGENTS -> if (linux == FirstSetup.Linux.SERVER || linux == FirstSetup.Linux.PC) SetupStep.SERVER else SetupStep.LINUX
         SetupStep.LOOK -> SetupStep.AGENTS
@@ -196,8 +197,12 @@ fun OnboardingHost(
                                 // as when the old permissions screen closed: the background service may run now
                                 ai.antigem.data.service.AntiGemService.start(context, fromForeground = true)
                                 ai.antigem.data.local.LocalServerManager.autoStartOnAppLaunch(context)
-                                go(SetupStep.LINUX)
+                                go(SetupStep.FOLDER)
                             }
+
+                            SetupStep.FOLDER -> FolderSetupStep(
+                                onNext = { go(SetupStep.LINUX) }
+                            )
 
                             SetupStep.LINUX -> LinuxSetupStep(
                                 authPreferences = prefs,
@@ -277,6 +282,7 @@ fun OnboardingHost(
 
 private fun titleOf(step: SetupStep): String = when (step) {
     SetupStep.PERMISSIONS -> L.common.permissions
+    SetupStep.FOLDER -> L.files.filePickerSettings.appDataFolder
     SetupStep.LINUX -> L.onboarding.host.titleLinux
     SetupStep.SERVER -> L.onboarding.host.titleServer
     SetupStep.AGENTS -> L.onboarding.host.titleAgents

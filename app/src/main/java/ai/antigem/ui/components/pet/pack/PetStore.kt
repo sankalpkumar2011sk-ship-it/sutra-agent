@@ -198,7 +198,7 @@ object PetStore {
         val old = _catalogs.value[s.key]
         _catalogs.value = _catalogs.value + (s.key to Catalog(old?.entries.orEmpty(), null, old?.fetchedAt ?: 0L, true))
         val result = try {
-            val req = Request.Builder().url(s.indexUrl).header("Cache-Control", "no-cache").header("User-Agent", "AntiGem").build()
+            val req = Request.Builder().url(s.indexUrl).header("Cache-Control", "no-cache").header("User-Agent", "SutraAgent").build()
             val text = client.newCall(req).execute().use { r ->
                 if (r.code == 404) throw IllegalStateException("no index.json there")
                 if (!r.isSuccessful) throw IllegalStateException("the server answered ${r.code}")
@@ -303,7 +303,7 @@ object PetStore {
     }
 
     private fun download(url: String, to: File, e: Entry): Boolean {
-        val req = Request.Builder().url(url).header("User-Agent", "AntiGem").build()
+        val req = Request.Builder().url(url).header("User-Agent", "SutraAgent").build()
         return client.newCall(req).execute().use { r ->
             if (!r.isSuccessful) return false
             val body = r.body ?: return false

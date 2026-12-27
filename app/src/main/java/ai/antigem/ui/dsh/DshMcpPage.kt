@@ -266,8 +266,6 @@ fun DshMcpPage(backend: ai.antigem.data.agent.dsh.DshChatBackend, onOpenRea: () 
             L.common.customPluginMcp, L.common.pickAnInstalledPlugin, Icons.Outlined.Extension, null),
         DshMcpPreset(Modifier.searchableSetting(SettingsSection.DSH_PAGE, L.common.pluginDeveloper, page = "MCP"),
             L.common.pluginDeveloper, L.codex.mcp.buildTestAntigemPlugins, Icons.Outlined.DeveloperMode, local(bridge.DEVELOPER_MCP_NAME, "/extension_developer")),
-        DshMcpPreset(Modifier.searchableSetting(SettingsSection.DSH_PAGE, L.common.miniAppDeveloper, page = "MCP"),
-            L.common.miniAppDeveloper, L.codex.mcp.buildTestSignMiniApps, Icons.Outlined.Apps, local(bridge.MINI_APP_DEVELOPER_MCP_NAME, "/mini_app_developer")),
         DshMcpPreset(Modifier.searchableSetting(SettingsSection.DSH_PAGE, L.common.browser, page = "MCP"),
             L.common.browser, L.common.controlTheInAppBrowser, Icons.Outlined.Language, local("browser_mcp", "/browser")),
         DshMcpPreset(Modifier.searchableSetting(SettingsSection.DSH_PAGE, L.common.terminal, page = "MCP"),

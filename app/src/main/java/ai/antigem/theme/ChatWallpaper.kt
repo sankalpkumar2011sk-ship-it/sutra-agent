@@ -280,7 +280,7 @@ object ChatWallpaper {
                 connectTimeout = 15_000
                 readTimeout = 20_000
                 instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "AntiGem")
+                setRequestProperty("User-Agent", "SutraAgent")
             }
             val code = conn.responseCode
             if (code !in 200..299) return@withContext "the link answered HTTP $code"

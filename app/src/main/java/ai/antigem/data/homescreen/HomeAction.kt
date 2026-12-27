@@ -55,8 +55,8 @@ enum class HomeAction(
         SETTINGS -> HomeLinks.Target.Settings()
     }
 
-    /** Shown for these enabled agents (the agent-specific new chats only while their agent is on). */
-    fun availableFor(enabled: Collection<AgentKind>): Boolean = agent == null || agent in enabled
+    /** Shown for these enabled agents (the agent-specific new chats only while their agent is on; Mini Apps removed). */
+    fun availableFor(enabled: Collection<AgentKind>): Boolean = this != MINI_APPS && (agent == null || agent in enabled)
 
     companion object {
         fun byId(id: String): HomeAction? = entries.firstOrNull { it.id == id }

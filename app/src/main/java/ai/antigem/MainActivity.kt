@@ -1458,15 +1458,6 @@ class MainActivity : ComponentActivity() {
                     chatViewModel.loadSharedConversationFromUri(this@MainActivity, item.uri!!, item.name)
                     return@launch
                 }
-                // a mini app package opened with / shared to "AntiGem" instead of "Mini app installer": install it
-                if (lower.endsWith(".agapp") || intent.type == ai.antigem.data.miniapps.MiniAppSigning.MIME) {
-                    val install = Intent(this@MainActivity, ai.antigem.ui.miniapps.MiniAppInstallActivity::class.java).setAction(Intent.ACTION_VIEW)
-                        .setDataAndType(item.uri, ai.antigem.data.miniapps.MiniAppSigning.MIME).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    // a private uri got here only from AntiGem itself (checked above): the installer may open it too
-                    if (ai.antigem.data.files.IncomingUriGuard.isAntiGemPrivate(this@MainActivity, item.uri!!)) ai.antigem.data.files.IncomingUriGuard.signOwn(this@MainActivity, install)
-                    startActivity(install)
-                    return@launch
-                }
                 // exported trajectories can arrive without the .antigem name: peek at the header
                 val kind = item.kind
                 if (kind == ai.antigem.data.files.FileKind.DATA || kind == ai.antigem.data.files.FileKind.TEXT ||

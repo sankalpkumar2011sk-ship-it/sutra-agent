@@ -2191,7 +2191,7 @@ object LocalEnvironmentManager {
         val bashrc = File(homeDir, ".bashrc")
         if (restoring && !bashrc.exists()) {
             bashrc.writeText(
-                """# AntiGem Local Linux Environment
+                """# Sutra Agent Local Linux Environment
 $pathExports
 export TERM="xterm-256color"
 export COLORTERM="truecolor"
@@ -2209,8 +2209,12 @@ alias l='ls -CF'
 alias cls='clear'
 alias proj='cd ${projectsDir.absolutePath}'
 
+if [ -f "${homeDir.absolutePath}/.config/sutra-agent/folder.sh" ]; then
+    . "${homeDir.absolutePath}/.config/sutra-agent/folder.sh"
+fi
+
 # Termux styled color prompt
-PS1='\[\033[01;32m\]antigem\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
+PS1='\[\033[01;32m\]sutra\[\033[00m\]:\[\033[01;34m\]\w\[\033[00m\]\$ '
 """.trimIndent()
             )
             try { Os.chmod(bashrc.absolutePath, 420) } catch (_: Exception) {} // 0644

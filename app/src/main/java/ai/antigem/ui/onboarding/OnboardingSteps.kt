@@ -1,5 +1,6 @@
 package ai.antigem.ui.onboarding
 
+import ai.antigem.data.files.AppDataFolder
 import ai.antigem.data.preferences.TerminalLauncherManager
 import ai.antigem.data.updater.AppUpdateInfo
 import ai.antigem.domain.model.AgentKind
@@ -15,6 +16,15 @@ import ai.antigem.ui.components.GemmyPreview
 import ai.antigem.ui.components.chatGlass
 import ai.antigem.ui.components.label
 import ai.antigem.ui.components.rememberAppPermissionsState
+import ai.antigem.ui.components.rememberFilePickerLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -232,6 +242,101 @@ internal fun PermissionsStep(onNext: () -> Unit) {
     }
 }
 
+// ------------------------------------------------------------------ folder
+
+/** Step 2: choose the single File Manager folder where Projects, Terminal, Downloads, Exports and Backups live. */
+@Composable
+internal fun FolderSetupStep(onNext: () -> Unit) {
+    val context = LocalContext.current
+    var displayPath by remember { mutableStateOf(AppDataFolder.displayPath(context)) }
+    var hasCustom by remember { mutableStateOf(AppDataFolder.hasCustomFolder(context)) }
+    var needsAllFiles by remember { mutableStateOf(AppDataFolder.needsAllFilesAccessForProjects(context)) }
+
+    val refresh = {
+        displayPath = AppDataFolder.displayPath(context)
+        hasCustom = AppDataFolder.hasCustomFolder(context)
+        needsAllFiles = AppDataFolder.needsAllFilesAccessForProjects(context)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh() }
+
+    val picker = rememberFilePickerLauncher(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            AppDataFolder.setFolder(context, uri)
+            refresh()
+        }
+    }
+
+    SetupPage(
+        icon = Icons.Outlined.FolderOpen,
+        title = L.files.filePickerSettings.appDataFolder,
+        subtitle = L.files.filePickerSettings.appDataFolderHint,
+        bottom = {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                SetupPrimaryButton(
+                    text = if (hasCustom) L.common.continueText else L.files.filePickerSettings.chooseFolder,
+                    onClick = { if (hasCustom) onNext() else picker.launch(null) },
+                    icon = if (hasCustom) Icons.AutoMirrored.Filled.ArrowForward else Icons.Outlined.FolderOpen
+                )
+                if (!hasCustom) {
+                    SetupTextButton(L.settings.fullScreenLocalToolsInstaller.skipForNow, onNext)
+                }
+            }
+        }
+    ) {
+        SetupCard(Modifier.staggerIn(2)) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    displayPath,
+                    fontSize = 13.sp,
+                    fontFamily = FontFamily.Monospace,
+                    fontWeight = FontWeight.Medium,
+                    color = AppColors.onBackground
+                )
+                if (needsAllFiles) {
+                    Text(
+                        L.files.filePickerSettings.allFilesAccessNeeded,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                    OutlinedButton(
+                        onClick = { AppDataFolder.openAllFilesAccessSettings(context) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(L.files.filePickerSettings.grantAllFilesAccess)
+                    }
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = { picker.launch(null) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Outlined.FolderOpen, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L.files.filePickerSettings.chooseFolder, maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = { AppDataFolder.openInFilesApp(context) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L.common.open, maxLines = 1)
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            L.components.appPermissions.youCanChangeTheseAnytimeIn,
+            fontSize = 12.sp,
+            color = AppColors.textSecondary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.staggerIn(3)
+        )
+    }
+}
+
 // ------------------------------------------------------------------ agents
 
 /** Step 3: which agents the app runs (the same cards as Settings → Agents). Applied when the setup finishes. */
@@ -384,6 +489,7 @@ internal fun DoneStep(
     onFinish: () -> Unit
 ) {
     val view = LocalView.current
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         delay(620)
         confirmHaptic(view)
@@ -423,6 +529,7 @@ internal fun DoneStep(
                             linux == FirstSetup.Linux.INSTALLED || linux == FirstSetup.Linux.CHROOT
                         )
                     )
+                    add(Triple(L.files.filePickerSettings.appDataFolder, AppDataFolder.displayPath(context), true))
                     add(Triple(L.settings.dialog.agents, agents.joinToString(", ") { it.label() }, true))
                     add(Triple(L.common.theme, if (isAppInDarkTheme()) L.settings.dialog.dark else L.settings.dialog.light, true))
                     add(Triple(L.onboarding.steps.sumGemmy, if (gemmy) L.common.on else L.common.off, true))

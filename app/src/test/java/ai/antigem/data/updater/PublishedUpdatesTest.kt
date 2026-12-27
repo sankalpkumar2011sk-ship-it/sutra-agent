@@ -18,7 +18,7 @@ class PublishedUpdatesTest {
 
     private fun entry(code: Int, name: String): String {
         val files = listOf("", "-chroot", "-x86_64").joinToString(",") {
-            """"AntiGem-v$name$it.apk":{"size":3,"sha256":"$digest"}"""
+            """"Sutra-Agent-v$name$it.apk":{"size":3,"sha256":"$digest"}"""
         }
         return """{"version_code":$code,"version_name":"$name","changelog":["Notes for $name"],
             "published_at":"2026-12-24T11:51:02Z","assets":{$files}}"""
@@ -57,7 +57,7 @@ class PublishedUpdatesTest {
             assertEquals(10, result.versionCode)
             assertFalse(result.isCritical)
             assertEquals(listOf("Notes for 1.0.0"), result.changelog)
-            assertEquals("https://github.com/antigem/antigem/releases/download/v1.0.0/AntiGem-v1.0.0$suffix.apk", result.apk.url)
+            assertEquals("https://github.com/antigem/antigem/releases/download/v1.0.0/Sutra-Agent-v1.0.0$suffix.apk", result.apk.url)
             assertEquals(3L, result.apk.size)
             assertEquals(digest, result.apk.sha256)
         }
@@ -117,12 +117,12 @@ class PublishedUpdatesTest {
 
     @Test fun chrootAllowsSameVersionAndFallsBackOnlyToInstalledTagMetadata() {
         val chroot = updater(installed = 10).findChrootBuild()
-        assertTrue(chroot.url.endsWith("/AntiGem-v1.0.0-chroot.apk"))
+        assertTrue(chroot.url.endsWith("/Sutra-Agent-v1.0.0-chroot.apk"))
         assertEquals(listOf(feedUrl), requests)
         val metadata = """{"draft":false,"tag_name":"v0.9.0","assets":[
-            {"name":"AntiGem-v0.9.0-chroot.apk","size":3,"state":"uploaded","digest":"sha256:$digest"}]}"""
+            {"name":"Sutra-Agent-v0.9.0-chroot.apk","size":3,"state":"uploaded","digest":"sha256:$digest"}]}"""
         val fallback = updater(status = 503, sameTag = metadata).findChrootBuild()
-        assertTrue(fallback.url.endsWith("/AntiGem-v0.9.0-chroot.apk"))
+        assertTrue(fallback.url.endsWith("/Sutra-Agent-v0.9.0-chroot.apk"))
         assertEquals(3, requests.size)
         assertThrows(IOException::class.java) {
             updater(status = 503, sameTag = metadata.replace("false", "true")).findChrootBuild()
