@@ -1218,7 +1218,6 @@ class MainActivity : ComponentActivity() {
                                 val linuxDue = linuxPeriod != null && linuxPeriod != answeredPeriod
                                 val linuxUpdate by TermuxSystemUpdate.state.collectAsState()
                                 var updateView by LocalUpdateView.current
-                                val securityReviewDone by prefsForNotices.hasCompletedSecurityReview.collectAsState(initial = true)
                                 val launcherQuestionDone by prefsForNotices.hasSeenTerminalLauncherOnboarding.collectAsState(initial = true)
                                 val savedLauncherStyle by prefsForNotices.terminalLauncherStyle.collectAsState(
                                     initial = ai.antigem.data.preferences.TerminalLauncherManager.STYLE_ANTITERM
@@ -1243,7 +1242,6 @@ class MainActivity : ComponentActivity() {
                                     showBetaOffNotice -> "beta_off"
                                     settingsResetNotice -> "settings_reset"
                                     languageUpdateOffer != null -> "language"
-                                    !securityReviewDone && "security" !in answeredNotices -> "security"
                                     !launcherQuestionDone && "terminal_icon" !in answeredNotices -> "terminal_icon"
                                     linuxDue && !linuxUpdate.running -> "termux_update"
                                     else -> null
@@ -1300,12 +1298,6 @@ class MainActivity : ComponentActivity() {
                                             onDone = { ai.antigem.i18n.LanguageUpdateCheck.clear() }
                                         )
                                     }
-                                    "security" -> ai.antigem.ui.onboarding.SecurityReviewDialog(
-                                        onComplete = {
-                                            answeredNotices = answeredNotices + "security"
-                                            noticeScope.launch { prefsForNotices.setHasCompletedSecurityReview(true) }
-                                        }
-                                    )
                                     // the separate Terminal icon became opt-in: asked again once, "hidden" preselected
                                     "terminal_icon" -> ai.antigem.ui.onboarding.TerminalLauncherOnboardingDialog(
                                         initialEnabled = remember { ai.antigem.data.preferences.TerminalLauncherManager.isLauncherEnabled(this@MainActivity) },

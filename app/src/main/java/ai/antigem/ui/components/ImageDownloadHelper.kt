@@ -113,27 +113,12 @@ object ImageDownloadHelper {
             else -> context.contentResolver.openInputStream(media.uri)
         }
         input?.use { stream ->
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem")
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-                val resolver = context.contentResolver
-                val itemUri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-                itemUri?.also { uri ->
-                    resolver.openOutputStream(uri)?.use { out -> stream.copyTo(out) }
-                    values.clear()
-                    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                    resolver.update(uri, values, null, null)
-                }
-            } else {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem").apply { mkdirs() }
-                val target = File(dir, fileName)
-                target.outputStream().use { out -> stream.copyTo(out) }
-                Uri.fromFile(target)
-            }
+            ai.antigem.data.files.AppDataFolder.saveStream(
+                context = context,
+                subfolder = ai.antigem.data.files.AppDataFolder.SUB_DOWNLOADS,
+                fileName = fileName,
+                mimeType = mimeType
+            ) { out -> stream.copyTo(out) }.uri
         }
     } catch (_: Exception) {
         null
@@ -169,41 +154,14 @@ object ImageDownloadHelper {
                 .trimEnd('_')
             val fileName = if (safeTitle.isNotBlank()) "IMG_${safeTitle}_$timestamp$extension" else "IMG_$timestamp$extension"
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val contentValues = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem")
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-
-                val resolver = context.contentResolver
-                val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                val itemUri = resolver.insert(collection, contentValues) ?: return@withContext Pair(null, mimeType)
-
-                resolver.openOutputStream(itemUri)?.use { out ->
-                    out.write(bytes)
-                    out.flush()
-                }
-
-                contentValues.clear()
-                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                resolver.update(itemUri, contentValues, null, null)
-
-                Pair(itemUri, mimeType)
-            } else {
-                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem")
-                if (!downloadsDir.exists()) downloadsDir.mkdirs()
-                val targetFile = File(downloadsDir, fileName)
-                targetFile.writeBytes(bytes)
-
-                val fileUri = try {
-                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
-                } catch (_: Exception) {
-                    Uri.fromFile(targetFile)
-                }
-                Pair(fileUri, mimeType)
-            }
+            val saved = ai.antigem.data.files.AppDataFolder.saveBytes(
+                context = context,
+                subfolder = ai.antigem.data.files.AppDataFolder.SUB_DOWNLOADS,
+                fileName = fileName,
+                mimeType = mimeType,
+                bytes = bytes
+            )
+            Pair(saved.uri, mimeType)
         } catch (e: Exception) {
             Pair(null, "image/png")
         }

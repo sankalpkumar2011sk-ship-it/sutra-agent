@@ -1,11 +1,16 @@
 package ai.antigem.ui.files
 
 import ai.antigem.data.files.AntiGemDocumentsProvider
+import ai.antigem.data.files.AppDataFolder
 import ai.antigem.data.local.LocalEnvironmentManager
 import ai.antigem.data.local.chroot.ChrootManager
+import ai.antigem.ui.components.rememberFilePickerLauncher
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material.icons.outlined.FolderShared
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Info
@@ -56,12 +62,16 @@ import ai.antigem.ui.components.toggleRowSemantics
  * Settings → Files in other apps: AntiGem's home and the Ubuntu chroot's home in Android's file picker
  * (see [AntiGemDocumentsProvider]).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FilePickerSettingsCard(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var enabled by remember { mutableStateOf(AntiGemDocumentsProvider.isEnabled(context)) }
     var chrootShown by remember { mutableStateOf(AntiGemDocumentsProvider.isChrootShown(context)) }
     var hiddenShown by remember { mutableStateOf(AntiGemDocumentsProvider.isHiddenShown(context)) }
+    var dataFolderDisplay by remember { mutableStateOf(AppDataFolder.displayPath(context)) }
+    var hasCustomFolder by remember { mutableStateOf(AppDataFolder.hasCustomFolder(context)) }
+    var needsAllFiles by remember { mutableStateOf(AppDataFolder.needsAllFilesAccessForProjects(context)) }
     remember { runCatching { ChrootManager.init(context) } }
     val installs by ChrootManager.installs.collectAsState()
     val activePath by ChrootManager.activePath.collectAsState()
@@ -71,11 +81,24 @@ fun FilePickerSettingsCard(modifier: Modifier = Modifier) {
     }
     val homeDir = remember { LocalEnvironmentManager.getHomeDir(context) }
     var homeReady by remember { mutableStateOf(homeDir.isDirectory) }
+    val refreshFolderState = {
+        dataFolderDisplay = AppDataFolder.displayPath(context)
+        hasCustomFolder = AppDataFolder.hasCustomFolder(context)
+        needsAllFiles = AppDataFolder.needsAllFilesAccessForProjects(context)
+    }
+    val folderPicker = rememberFilePickerLauncher(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            AppDataFolder.setFolder(context, uri)
+            refreshFolderState()
+            Toast.makeText(context, L.files.filePickerSettings.folderUpdated, Toast.LENGTH_LONG).show()
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         homeReady = homeDir.isDirectory
         enabled = AntiGemDocumentsProvider.isEnabled(context)
         hiddenShown = AntiGemDocumentsProvider.isHiddenShown(context)
         chrootShown = AntiGemDocumentsProvider.isChrootShown(context)
+        refreshFolderState()
     }
 
     fun open(rootId: String, documentId: String) {
@@ -89,6 +112,70 @@ fun FilePickerSettingsCard(modifier: Modifier = Modifier) {
     }
 
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SearchableSetting(SettingsSection.FILE_PICKER, L.files.filePickerSettings.appDataFolder, hint = L.files.filePickerSettings.appDataFolderHint, keywords = "storage workspace projects downloads exports file manager choose folder") {
+            Section(Icons.Outlined.FolderOpen, L.files.filePickerSettings.appDataFolder) {
+                Hint(L.files.filePickerSettings.appDataFolderHint)
+                Spacer(Modifier.height(6.dp))
+                PathText(dataFolderDisplay)
+                if (needsAllFiles) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        L.files.filePickerSettings.allFilesAccessNeeded,
+                        Modifier.padding(horizontal = 16.dp),
+                        fontSize = 12.5.sp,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                FlowRow(
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = { folderPicker.launch(null) },
+                        modifier = Modifier.searchableSetting(SettingsSection.FILE_PICKER, L.files.filePickerSettings.chooseFolder, keywords = "pick workspace data folder")
+                    ) {
+                        Icon(Icons.Outlined.FolderOpen, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L.files.filePickerSettings.chooseFolder)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            if (!AppDataFolder.openInFilesApp(context)) {
+                                Toast.makeText(context, L.files.filePickerSettings.thisPhoneHasNoFilesApp, Toast.LENGTH_LONG).show()
+                            }
+                        },
+                        modifier = Modifier.searchableSetting(SettingsSection.FILE_PICKER, L.files.filePickerSettings.openInFileManager, keywords = "browse files")
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(L.files.filePickerSettings.openInFileManager)
+                    }
+                    if (needsAllFiles) {
+                        OutlinedButton(
+                            onClick = { AppDataFolder.openAllFilesAccessSettings(context) },
+                            modifier = Modifier.searchableSetting(SettingsSection.FILE_PICKER, L.files.filePickerSettings.grantAllFilesAccess, keywords = "permission storage")
+                        ) {
+                            Text(L.files.filePickerSettings.grantAllFilesAccess)
+                        }
+                    }
+                    if (hasCustomFolder) {
+                        TextButton(
+                            onClick = {
+                                AppDataFolder.setFolder(context, null)
+                                refreshFolderState()
+                                Toast.makeText(context, L.files.filePickerSettings.folderReset, Toast.LENGTH_SHORT).show()
+                            },
+                            modifier = Modifier.searchableSetting(SettingsSection.FILE_PICKER, L.files.filePickerSettings.useDefaultFolder, keywords = "reset folder")
+                        ) {
+                            Text(L.files.filePickerSettings.useDefaultFolder)
+                        }
+                    }
+                }
+            }
+        }
+
         val roots = buildList {
             if (enabled && homeReady) add(L.files.filePickerSettings.antigemHome)
             if (enabled && chrootShown && chroot != null) add(L.common.ubuntuChroot)

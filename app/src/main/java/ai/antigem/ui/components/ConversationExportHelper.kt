@@ -139,41 +139,14 @@ object ConversationExportHelper {
     ): Triple<Uri?, String, String> {
         val bytes = content.toByteArray(Charsets.UTF_8)
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val contentValues = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Exports")
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-
-                val resolver = context.contentResolver
-                val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
-                val itemUri = resolver.insert(collection, contentValues) ?: return Triple(null, mimeType, fileName)
-
-                resolver.openOutputStream(itemUri)?.use { out ->
-                    out.write(bytes)
-                    out.flush()
-                }
-
-                contentValues.clear()
-                contentValues.put(MediaStore.MediaColumns.IS_PENDING, 0)
-                resolver.update(itemUri, contentValues, null, null)
-
-                return Triple(itemUri, mimeType, fileName)
-            } else {
-                val downloadsDir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem/Exports")
-                if (!downloadsDir.exists()) downloadsDir.mkdirs()
-                val targetFile = File(downloadsDir, fileName)
-                targetFile.writeBytes(bytes)
-
-                val fileUri = try {
-                    FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
-                } catch (_: Exception) {
-                    Uri.fromFile(targetFile)
-                }
-                return Triple(fileUri, mimeType, fileName)
-            }
+            val saved = ai.antigem.data.files.AppDataFolder.saveBytes(
+                context = context,
+                subfolder = ai.antigem.data.files.AppDataFolder.SUB_EXPORTS,
+                fileName = fileName,
+                mimeType = mimeType,
+                bytes = bytes
+            )
+            return Triple(saved.uri, mimeType, saved.fileName)
         } catch (e: Exception) {
             Log.e(TAG, "Failed saving to AntiGem/Exports: ${e.message}", e)
             return Triple(null, mimeType, fileName)

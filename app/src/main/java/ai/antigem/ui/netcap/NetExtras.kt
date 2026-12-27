@@ -51,41 +51,24 @@ import java.io.File
 // Save to Downloads, copy as cURL / Python
 // ---------------------------------------------------------------------------------------------------------------------
 
-/** Files saved from the Network page go to Download/AntiGem/Network (MediaStore on Android 10+, no permission). */
+/** Files saved from the Network page go to the chosen Sutra Agent folder's Network subfolder (default: Download/Sutra Agent/Network). */
 internal object NetDownloads {
-    private const val SUB = "AntiGem/Network"
-
     /** Where a saved file is, as a path other apps and terminals can open. */
-    fun absolutePath(name: String): String =
-        File(Environment.getExternalStorageDirectory(), "${Environment.DIRECTORY_DOWNLOADS}/$SUB/$name").absolutePath
+    fun absolutePath(context: Context, name: String): String =
+        ai.antigem.data.files.AppDataFolder.directFilePath(context, ai.antigem.data.files.AppDataFolder.SUB_NETWORK, name)
 
-    /** Copies [src] (streamed, any size) and returns the name it got (Android renames it when the name is taken). */
-    suspend fun copy(context: Context, src: File, name: String, mime: String): String = withContext(Dispatchers.IO) {
-        if (Build.VERSION.SDK_INT >= 29) {
-            val resolver = context.contentResolver
-            val values = ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                put(MediaStore.MediaColumns.MIME_TYPE, mime.ifEmpty { "application/octet-stream" })
-                put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$SUB")
-            }
-            val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-                ?: throw java.io.IOException("Android did not let the app create the file")
-            resolver.openOutputStream(uri)?.use { out -> src.inputStream().use { it.copyTo(out) } } ?: throw java.io.IOException("could not write")
-            resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c ->
-                if (c.moveToFirst()) c.getString(0) else null
-            } ?: name
-        } else {
-            @Suppress("DEPRECATION")
-            val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), SUB).apply { mkdirs() }
-            var dst = File(dir, name)
-            var n = 1
-            while (dst.exists()) { dst = File(dir, name.substringBeforeLast('.') + " ($n)." + name.substringAfterLast('.', "bin")); n++ }
-            src.copyTo(dst)
-            dst.name
-        }
+    /** Copies [src] (streamed, any size) and returns the saved file info. */
+    suspend fun copy(context: Context, src: File, name: String, mime: String): ai.antigem.data.files.AppDataFolder.SavedFile = withContext(Dispatchers.IO) {
+        ai.antigem.data.files.AppDataFolder.saveStreamOrThrow(
+            context = context,
+            subfolder = ai.antigem.data.files.AppDataFolder.SUB_NETWORK,
+            fileName = name,
+            mimeType = mime.ifEmpty { "application/octet-stream" },
+            avoidOverwrite = true
+        ) { out -> src.inputStream().use { it.copyTo(out) } }
     }
 
-    suspend fun writeText(context: Context, name: String, text: String, mime: String): String {
+    suspend fun writeText(context: Context, name: String, text: String, mime: String): ai.antigem.data.files.AppDataFolder.SavedFile {
         val tmp = File(context.cacheDir, "netcap_save").apply { mkdirs() }.let { File(it, name) }
         withContext(Dispatchers.IO) { tmp.writeText(text) }
         return try { copy(context, tmp, name, mime) } finally { tmp.delete() }
@@ -95,8 +78,7 @@ internal object NetDownloads {
 /** One part of a flow saved to Downloads: request, response, request_body, response_body, har. */
 internal suspend fun saveFlowPart(context: Context, flowId: Long, what: String, session: String = ""): String {
     val r = NetcapApi.post("/v1/ui/save", JSONObject().put("session", session).put("id", flowId.toString()).put("what", what))
-    val name = NetDownloads.copy(context, File(r.getString("path")), r.optString("name").ifEmpty { "f$flowId-$what" }, r.optString("mime"))
-    return "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Network/$name"
+    return NetDownloads.copy(context, File(r.getString("path")), r.optString("name").ifEmpty { "f$flowId-$what" }, r.optString("mime")).displayPath
 }
 
 /** The request as a command: cURL or Python, every header and the body as the app sent it. */
@@ -117,11 +99,11 @@ internal suspend fun saveFlowCode(context: Context, flowId: Long, lang: String, 
     val bodyFile = r.optString("body_file")
     if (bodyFile.isNotEmpty()) {
         val saved = NetDownloads.copy(context, File(bodyFile), "f$flowId-request-body.bin", "application/octet-stream")
-        code = code.replace(bodyFile, NetDownloads.absolutePath(saved))
+        code = code.replace(bodyFile, NetDownloads.absolutePath(context, saved.fileName))
     }
     val name = if (lang == "python") "f$flowId-request.py" else "f$flowId-request.sh"
     val text = if (lang == "python") code + "\n" else "#!/bin/sh\n" + code + "\n"
-    return "${Environment.DIRECTORY_DOWNLOADS}/AntiGem/Network/" + NetDownloads.writeText(context, name, text, if (lang == "python") "text/x-python" else "application/x-sh")
+    return NetDownloads.writeText(context, name, text, if (lang == "python") "text/x-python" else "application/x-sh").displayPath
 }
 
 /** "Save to Downloads": which part of the request. */

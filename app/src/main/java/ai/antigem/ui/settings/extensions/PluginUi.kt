@@ -107,22 +107,17 @@ suspend fun saveToDownloads(context: Context, file: File, mime: String) =
 private suspend fun saveToDownloads(context: Context, fileName: String, mime: String, write: (java.io.OutputStream) -> Unit) {
     val saved = withContext(Dispatchers.IO) {
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val resolver = context.contentResolver
-                val values = ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/AntiGem")
-                }
-                val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values) ?: error(L.settings.extensions.writeFailure)
-                resolver.openOutputStream(uri)?.use(write) ?: error(L.settings.extensions.writeFailure)
-            } else {
-                val dir = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "AntiGem").apply { mkdirs() }
-                File(dir, fileName).outputStream().use(write)
-            }
+            ai.antigem.data.files.AppDataFolder.saveStreamOrThrow(
+                context = context,
+                subfolder = ai.antigem.data.files.AppDataFolder.SUB_DOWNLOADS,
+                fileName = fileName,
+                mimeType = mime,
+                avoidOverwrite = true,
+                write = write
+            )
         }
     }
-    Toast.makeText(context, if (saved.isSuccess) L.settings.pluginUi.filenameSavedToDownloadsAntigem(fileName) else L.settings.pluginUi.couldNotSaveFilenameValue(fileName, saved.exceptionOrNull()?.message), Toast.LENGTH_LONG).show()
+    Toast.makeText(context, if (saved.isSuccess) L.settings.pluginUi.filenameSavedToDownloadsAntigem(saved.getOrThrow().fileName) else L.settings.pluginUi.couldNotSaveFilenameValue(fileName, saved.exceptionOrNull()?.message), Toast.LENGTH_LONG).show()
 }
 
 /** Full-screen view of a Markdown document with a download button. */

@@ -200,7 +200,8 @@ object LocalEnvironmentManager {
     fun getEtcDir(context: Context): File = File(getPrefixDir(context), "etc")
     fun getTmpDir(context: Context): File = File(getPrefixDir(context), "tmp")
     fun getHomeDir(context: Context): File = File(context.filesDir, "home")
-    fun getProjectsDir(context: Context): File = File(getHomeDir(context), "projects")
+    fun getProjectsDir(context: Context): File =
+        ai.antigem.data.files.AppDataFolder.projectsDir(context, File(getHomeDir(context), "projects"))
 
     /**
      * Termux's login selects the user's shell and termux-exec library using package paths, then

@@ -315,8 +315,8 @@ private fun ItemActions(item: ApiClient.Item, onDismiss: () -> Unit, ask: (Strin
             row(Icons.Outlined.PlaylistPlay, L.netcap.api.runAll) { host.navigate(NetDest.ApiRunner(item.id)) }
             if (item.kind == "collection") row(Icons.Outlined.IosShare, L.netcap.api.exportPostman) {
                 val r = ApiClient.export(item.id, "postman")
-                val name = NetDownloads.copy(context, File(r.getString("path")), r.optString("name").ifEmpty { "${item.name}.postman_collection.json" }, "application/json")
-                AppToastHelper.showToast(L.netcap.ui.savedToDownloads("Download/AntiGem/Network/$name"))
+                val saved = NetDownloads.copy(context, File(r.getString("path")), r.optString("name").ifEmpty { "${item.name}.postman_collection.json" }, "application/json")
+                AppToastHelper.showToast(L.netcap.ui.savedToDownloads(saved.displayPath))
             }
             row(Icons.Outlined.FileDownload, L.netcap.api.importHere) { host.navigate(NetDest.ApiImport(item.id)) }
         }

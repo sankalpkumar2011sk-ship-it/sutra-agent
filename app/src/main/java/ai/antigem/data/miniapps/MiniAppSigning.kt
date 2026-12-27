@@ -306,29 +306,14 @@ object MiniAppKeyBackup {
         val bytes = MiniAppSigning.exportKey(context, password).toString(2).toByteArray()
         val safe = developer.replace(Regex("[^A-Za-z0-9_-]+"), "-").trim('-').take(30).ifBlank { "developer" }
         val name = "antigem-key-$safe-${fp.take(8).lowercase()}.agkey"
-        val shown: String = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            val values = android.content.ContentValues().apply {
-                put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name)
-                put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "application/octet-stream")
-                put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "${android.os.Environment.DIRECTORY_DOWNLOADS}/AntiGem")
-                put(android.provider.MediaStore.MediaColumns.IS_PENDING, 1)
-            }
-            val r = context.contentResolver
-            val uri = r.insert(android.provider.MediaStore.Downloads.getContentUri(android.provider.MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
-                ?: throw MiniAppError("InvalidStateError", "Couldn't create the file in Download/AntiGem")
-            r.openOutputStream(uri)?.use { it.write(bytes) } ?: throw MiniAppError("InvalidStateError", "Couldn't write Download/AntiGem/$name")
-            values.clear(); values.put(android.provider.MediaStore.MediaColumns.IS_PENDING, 0)
-            r.update(uri, values, null, null)
-            // the name it really got (Android adds " (1)" when one exists)
-            val real = r.query(uri, arrayOf(android.provider.MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: name
-            "Download/AntiGem/$real"
-        } else {
-            val dir = File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "AntiGem").also { it.mkdirs() }
-            var f = File(dir, name); var n = 1
-            while (f.exists()) f = File(dir, name.removeSuffix(".agkey") + " (${n++}).agkey")
-            f.writeBytes(bytes)
-            "Download/AntiGem/${f.name}"
-        }
+        val saved = ai.antigem.data.files.AppDataFolder.saveStreamOrThrow(
+            context = context,
+            subfolder = ai.antigem.data.files.AppDataFolder.SUB_BACKUPS,
+            fileName = name,
+            mimeType = "application/octet-stream",
+            avoidOverwrite = true
+        ) { it.write(bytes) }
+        val shown = saved.displayPath
         val copy = File(context.cacheDir, "key-backup").also { it.deleteRecursively(); it.mkdirs() }.let { File(it, name) }
         copy.writeBytes(bytes)
         prefs(context).edit().putString("key_backup_fp", fp).putString("key_backup_path", shown).putLong("key_backup_at", System.currentTimeMillis()).apply()

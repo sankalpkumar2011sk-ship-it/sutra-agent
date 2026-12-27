@@ -4,6 +4,11 @@
 Open the sidebar from chat to see conversation history. The gear opens Settings. Use search there to find a page or jump to a particular control. Search follows the app language. The reference uses English. A result may point to a prerequisite when a feature is off.
 Use the navigation pills, bottom bar or page overview to switch between chat and tools. Back follows the pages you actually visited. In a floating chat, a shortcut opens in that window.
 
+## Choose your app folder
+Open Settings → Files in other apps → App data folder. Tap **Choose folder** to pick a folder on your phone. Sutra Agent creates `Projects`, `Downloads`, `Exports`, `Network` and `Backups` inside it so you can view everything in your File Manager. Without a custom folder, files save under `Download/Sutra Agent`.
+
+On Android 11 and later, tap **Allow All files access** so `Projects` can be created directly in that folder for terminals and coding agents. Without that permission, Downloads, Exports, Network captures and Backups still save through Android's folder grant. Termux/Linux runtime binaries stay in internal app storage so agents stay reliable. Tap **Open in File Manager** to browse the folder, or **Use default** to switch back.
+
 ## Try the side handle
 Open Settings → Chat & navigation → Navigation pills → Main pill & icons. Choose Right edge handle, then pick Half-moon or another shape under Handle design.
 With Page icons only or Two pills selected under Tap action & overview, tap Try handle to open the sample. Tap an icon to highlight it without leaving Settings. Tap Collapse Switcher to see the handle again.
